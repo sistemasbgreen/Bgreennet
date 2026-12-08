@@ -1,0 +1,1212 @@
+<div class="tic-shell" [class.sidebar-collapsed]="sidebarColapsado">
+
+  <!-- ==================== NOTIFICACIÓN FLOTANTE (TOAST) ==================== -->
+  <div class="toast-notification" *ngIf="mensajeToast">
+    <i class="bi bi-check-circle-fill"></i>
+    <span>{{ mensajeToast }}</span>
+  </div>
+
+  <!-- ==================== MENÚ LATERAL PROPIO DEL MÓDULO TIC ==================== -->
+  <aside class="tic-sidebar" [class.collapsed]="sidebarColapsado" aria-label="Menú lateral del Módulo TIC">
+    <div class="tic-sidebar-brand">
+      <div class="tic-brand-left">
+        <div class="tic-brand-icon">
+          <i class="bi bi-pc-display-horizontal"></i>
+        </div>
+        <div class="tic-brand-text" *ngIf="!sidebarColapsado">
+          <span class="tic-brand-title">Módulo TIC</span>
+          <span class="tic-brand-sub">Gestión y Submódulos</span>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="btn-collapse-sidebar"
+        (click)="toggleSidebarTic()"
+        [title]="sidebarColapsado ? 'Expandir menú TIC' : 'Colapsar menú TIC'">
+        <i class="bi" [class.bi-chevron-left]="!sidebarColapsado" [class.bi-chevron-right]="sidebarColapsado"></i>
+      </button>
+    </div>
+
+    <div class="tic-sidebar-quick" *ngIf="!sidebarColapsado">
+      <button type="button" class="btn-sidebar-new" (click)="abrirModalNuevaActividad()">
+        <i class="bi bi-plus-lg"></i>
+        <span>Nueva Actividad</span>
+      </button>
+    </div>
+
+    <nav class="tic-sidebar-nav" aria-label="Módulos y submódulos de TIC">
+      <!-- Inicio / Home -->
+      <button
+        type="button"
+        class="tic-nav-item tic-home-item"
+        [class.active]="submoduloActivo === 'home'"
+        (click)="cambiarSubmodulo('home')"
+        [title]="sidebarColapsado ? 'Home' : ''">
+        <i class="bi bi-house-door-fill"></i>
+        <div class="tic-nav-text" *ngIf="!sidebarColapsado">
+          <span class="tic-nav-title">Home</span>
+          <span class="tic-nav-desc">Inicio del módulo TIC</span>
+        </div>
+      </button>
+
+      <div class="tic-nav-section-label" *ngIf="!sidebarColapsado">Módulos</div>
+
+      <!-- Grupo: Compras TIC -->
+      <div class="tic-nav-group" [class.expanded]="comprasTicExpandido">
+        <button
+          type="button"
+          class="tic-nav-group-header"
+          [class.has-active]="submoduloActivo === 'actividades' || submoduloActivo === 'servicios' || submoduloActivo === 'resumen'"
+          (click)="toggleComprasTic()"
+          [attr.aria-expanded]="comprasTicExpandido"
+          [title]="sidebarColapsado ? 'Compras TIC' : ''">
+          <i class="bi bi-bag-check-fill group-icon"></i>
+          <div class="tic-nav-text" *ngIf="!sidebarColapsado">
+            <span class="tic-nav-title">Compras TIC</span>
+            <span class="tic-nav-desc">Servicios, ODS y Entradas</span>
+          </div>
+          <i class="bi bi-chevron-down group-chevron" [class.rotated]="comprasTicExpandido" *ngIf="!sidebarColapsado"></i>
+        </button>
+
+        <div class="tic-nav-group-items" *ngIf="comprasTicExpandido || sidebarColapsado">
+          <button
+            type="button"
+            class="tic-nav-item tic-sub-item"
+            [class.active]="submoduloActivo === 'actividades'"
+            (click)="cambiarSubmodulo('actividades')"
+            [title]="sidebarColapsado ? 'Compras TIC · Calendario Actividades' : ''">
+            <i class="bi bi-calendar3"></i>
+            <div class="tic-nav-text" *ngIf="!sidebarColapsado">
+              <span class="tic-nav-title">Calendario Actividades</span>
+              <span class="tic-nav-desc">Ventana principal y ES</span>
+            </div>
+            <span class="tic-nav-badge" *ngIf="!sidebarColapsado">{{ conteoTotal }}</span>
+          </button>
+
+          <button
+            type="button"
+            class="tic-nav-item tic-sub-item"
+            [class.active]="submoduloActivo === 'servicios'"
+            (click)="cambiarSubmodulo('servicios')"
+            [title]="sidebarColapsado ? 'Compras TIC · Control de Servicios' : ''">
+            <i class="bi bi-table"></i>
+            <div class="tic-nav-text" *ngIf="!sidebarColapsado">
+              <span class="tic-nav-title">Control de Servicios</span>
+              <span class="tic-nav-desc">SS, ODS, Entradas y Pend.</span>
+            </div>
+            <span class="tic-nav-badge badge-danger" *ngIf="!sidebarColapsado && totalVencidasGlobal > 0">
+              {{ totalVencidasGlobal }}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            class="tic-nav-item tic-sub-item"
+            [class.active]="submoduloActivo === 'resumen'"
+            (click)="cambiarSubmodulo('resumen')"
+            [title]="sidebarColapsado ? 'Compras TIC · Resumen TIC' : ''">
+            <i class="bi bi-bar-chart-line"></i>
+            <div class="tic-nav-text" *ngIf="!sidebarColapsado">
+              <span class="tic-nav-title">Resumen TIC</span>
+              <span class="tic-nav-desc">Indicadores y alertas</span>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Grupo: Cronograma TIC -->
+      <div class="tic-nav-group" [class.expanded]="cronogramaTicExpandido">
+        <button
+          type="button"
+          class="tic-nav-group-header"
+          [class.has-active]="esSubmoduloCronogramaTic"
+          (click)="toggleCronogramaTic()"
+          [attr.aria-expanded]="cronogramaTicExpandido"
+          [title]="sidebarColapsado ? 'Cronograma TIC' : ''">
+          <i class="bi bi-calendar2-week-fill group-icon group-icon-crono"></i>
+          <div class="tic-nav-text" *ngIf="!sidebarColapsado">
+            <span class="tic-nav-title">Cronograma TIC</span>
+            <span class="tic-nav-desc">Tareas y desarrollo</span>
+          </div>
+          <i class="bi bi-chevron-down group-chevron" [class.rotated]="cronogramaTicExpandido" *ngIf="!sidebarColapsado"></i>
+        </button>
+
+        <div class="tic-nav-group-items" *ngIf="cronogramaTicExpandido || sidebarColapsado">
+          <button
+            type="button"
+            class="tic-nav-item tic-sub-item"
+            [class.active]="submoduloActivo === 'cronograma-tareas'"
+            (click)="cambiarSubmodulo('cronograma-tareas')"
+            [title]="sidebarColapsado ? 'Cronograma TIC · Cronograma de Tareas' : ''">
+            <i class="bi bi-list-task"></i>
+            <div class="tic-nav-text" *ngIf="!sidebarColapsado">
+              <span class="tic-nav-title">Cronograma de Tareas</span>
+              <span class="tic-nav-desc">Excel, tabla y Gantt</span>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            class="tic-nav-item tic-sub-item"
+            [class.active]="submoduloActivo === 'cronograma-desarrollo'"
+            (click)="cambiarSubmodulo('cronograma-desarrollo')"
+            [title]="sidebarColapsado ? 'Cronograma TIC · Cronograma de Desarrollo' : ''">
+            <i class="bi bi-code-slash"></i>
+            <div class="tic-nav-text" *ngIf="!sidebarColapsado">
+              <span class="tic-nav-title">Cronograma de Desarrollo</span>
+              <span class="tic-nav-desc">Sprints, Excel y Gantt</span>
+            </div>
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <div class="tic-sidebar-footer">
+      <button
+        type="button"
+        class="tic-nav-item nav-back-item"
+        (click)="regresar()"
+        [title]="sidebarColapsado ? 'Regresar' : ''">
+        <i class="bi bi-arrow-left"></i>
+        <span class="tic-nav-title" *ngIf="!sidebarColapsado">Regresar</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ==================== ÁREA PRINCIPAL DEL MÓDULO TIC ==================== -->
+  <div class="tic-modulo-container">
+
+  <!-- ==================== ENCABEZADO DEL SUBMÓDULO ACTIVO ==================== -->
+  <header class="modulo-header">
+    <div class="header-left">
+      <button type="button" class="btn-toggle-mobile-menu" (click)="toggleSidebarTic()" title="Mostrar / ocultar menú TIC">
+        <i class="bi bi-layout-sidebar"></i>
+      </button>
+
+      <div class="header-icon-box">
+        <i class="bi"
+          [class.bi-house-door-fill]="submoduloActivo === 'home'"
+          [class.bi-calendar3]="submoduloActivo === 'actividades'"
+          [class.bi-table]="submoduloActivo === 'servicios'"
+          [class.bi-bar-chart-line]="submoduloActivo === 'resumen'"
+          [class.bi-list-task]="submoduloActivo === 'cronograma-tareas'"
+          [class.bi-code-slash]="submoduloActivo === 'cronograma-desarrollo'"></i>
+      </div>
+
+      <div>
+        <h1 class="modulo-title">{{ tituloSubmoduloActivo }}</h1>
+        <p class="modulo-subtitle">{{ subtituloSubmoduloActivo }}</p>
+      </div>
+    </div>
+
+    <div class="header-actions" *ngIf="esSubmoduloComprasTic">
+      <button type="button" class="btn-outline-tic" (click)="cargarDatos()" [disabled]="cargando" title="Recargar actividades">
+        <i class="bi bi-arrow-clockwise" [class.spin]="cargando"></i>
+        <span>Actualizar</span>
+      </button>
+
+      <button type="button" class="btn-primary-tic" (click)="abrirModalNuevaActividad()">
+        <i class="bi bi-plus-lg"></i>
+        <span>Nueva Actividad</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== ALERTA DE ERROR ==================== -->
+  <div class="alert-error-banner" *ngIf="error">
+    <i class="bi bi-exclamation-triangle-fill"></i>
+    <span>{{ error }}</span>
+    <button type="button" class="btn-retry" (click)="cargarDatos()">Reintentar</button>
+  </div>
+
+  <!-- ==================== VISTA HOME (INICIO - VACÍO POR AHORA) ==================== -->
+  <section class="tic-home-empty" *ngIf="submoduloActivo === 'home'">
+  </section>
+
+  <!-- ==================== MÓDULO CRONOGRAMA TIC (TAREAS Y DESARROLLO) ==================== -->
+  <app-cronograma-tic
+    *ngIf="submoduloActivo === 'cronograma-tareas'"
+    tipo="TAREAS"
+    [usuarioActual]="usuarioActual">
+  </app-cronograma-tic>
+
+  <app-cronograma-tic
+    *ngIf="submoduloActivo === 'cronograma-desarrollo'"
+    tipo="DESARROLLO"
+    [usuarioActual]="usuarioActual">
+  </app-cronograma-tic>
+
+  <!-- ==================== BARRA DE CAMBIO DE TIPO DE ACTIVIDAD Y BÚSQUEDA ==================== -->
+  <section class="filter-toolbar" *ngIf="submoduloActivo === 'actividades' || submoduloActivo === 'servicios'">
+    <!-- Selector de Tipo de Actividad -->
+    <div class="tipo-switcher" role="group" aria-label="Filtrar por tipo de actividad">
+      <button
+        type="button"
+        class="tipo-btn"
+        [class.active]="filtroTipo === 'TODOS'"
+        (click)="cambiarFiltroTipo('TODOS')">
+        <i class="bi bi-grid-3x3-gap-fill"></i>
+        <span>Todas</span>
+        <span class="tipo-count">{{ conteoTotal }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="tipo-btn tipo-recurrente"
+        [class.active]="filtroTipo === 'RECURRENTE'"
+        (click)="cambiarFiltroTipo('RECURRENTE')">
+        <i class="bi bi-arrow-repeat"></i>
+        <span>Recurrentes</span>
+        <span class="tipo-count">{{ conteoRecurrentes }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="tipo-btn tipo-oneoff"
+        [class.active]="filtroTipo === 'ONE_OFF'"
+        (click)="cambiarFiltroTipo('ONE_OFF')">
+        <i class="bi bi-lightning-charge-fill"></i>
+        <span>One-off</span>
+        <span class="tipo-count">{{ conteoOneOff }}</span>
+      </button>
+    </div>
+
+    <div class="toolbar-right">
+      <div class="search-box">
+        <i class="bi bi-search"></i>
+        <input
+          type="text"
+          [(ngModel)]="busqueda"
+          (ngModelChange)="onBusquedaChange()"
+          placeholder="Buscar servicio, solicitud, orden (ODS) o entrada (ES)..." />
+        <button *ngIf="busqueda" type="button" class="clear-search" (click)="busqueda = ''; onBusquedaChange()">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <!-- Conmutador vista Calendario Mensual / Cronograma 12 Meses -->
+      <div class="calendar-mode-toggle" *ngIf="submoduloActivo === 'actividades'">
+        <button
+          type="button"
+          class="mode-btn"
+          [class.active]="vistaCalendario === 'mes'"
+          (click)="vistaCalendario = 'mes'">
+          <i class="bi bi-calendar-month"></i>
+          <span>Mes</span>
+        </button>
+        <button
+          type="button"
+          class="mode-btn"
+          [class.active]="vistaCalendario === 'anual'"
+          (click)="vistaCalendario = 'anual'">
+          <i class="bi bi-calendar-range"></i>
+          <span>12 Meses</span>
+        </button>
+      </div>
+
+      <!-- Exportar CSV en submódulo servicios -->
+      <button
+        *ngIf="submoduloActivo === 'servicios'"
+        type="button"
+        class="btn-export-tic"
+        (click)="exportarCsv()"
+        [disabled]="actividadesTabla.length === 0">
+        <i class="bi bi-file-earmark-excel"></i>
+        <span>Exportar Excel</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       SUBMÓDULO 1: CALENDARIO DE ACTIVIDADES (VENTANA PRINCIPAL)
+       ========================================================================= -->
+  <ng-container *ngIf="submoduloActivo === 'actividades'">
+
+    <!-- Tarjetas KPI rápidas del mes -->
+    <section class="kpis-strip">
+      <div class="kpi-mini kpi-total">
+        <div class="kpi-mini-icon"><i class="bi bi-calendar2-check"></i></div>
+        <div>
+          <span class="kpi-mini-label">Actividades {{ nombreMesActual }}</span>
+          <strong class="kpi-mini-val">{{ entradasMesStats.total }}</strong>
+        </div>
+      </div>
+
+      <div class="kpi-mini kpi-ok">
+        <div class="kpi-mini-icon"><i class="bi bi-patch-check-fill"></i></div>
+        <div>
+          <span class="kpi-mini-label">Entradas Validadas (ES)</span>
+          <strong class="kpi-mini-val">{{ entradasMesStats.validadas }}</strong>
+        </div>
+      </div>
+
+      <div class="kpi-mini kpi-warn">
+        <div class="kpi-mini-icon"><i class="bi bi-hourglass-split"></i></div>
+        <div>
+          <span class="kpi-mini-label">Pendientes del Mes</span>
+          <strong class="kpi-mini-val">{{ entradasMesStats.pendientes }}</strong>
+        </div>
+      </div>
+
+      <div class="kpi-mini kpi-danger">
+        <div class="kpi-mini-icon"><i class="bi bi-exclamation-octagon-fill"></i></div>
+        <div>
+          <span class="kpi-mini-label">Vencidas sin ES</span>
+          <strong class="kpi-mini-val">{{ totalVencidasGlobal }}</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VISTA A: CALENDARIO MENSUAL ==================== -->
+    <section class="calendar-workspace" *ngIf="vistaCalendario === 'mes'">
+      <div class="calendar-card">
+        <!-- Controles de navegación del mes -->
+        <div class="calendar-topbar">
+          <div class="cal-nav-group">
+            <button type="button" class="btn-cal-nav" (click)="mesAnterior()" title="Mes anterior">
+              <i class="bi bi-chevron-left"></i>
+            </button>
+            <button type="button" class="btn-cal-today" (click)="irAHoy()">Hoy</button>
+            <button type="button" class="btn-cal-nav" (click)="mesSiguiente()" title="Mes siguiente">
+              <i class="bi bi-chevron-right"></i>
+            </button>
+
+            <div class="cal-period-selects">
+              <select [(ngModel)]="mesActual" (ngModelChange)="onCambioPeriodoSelect()" class="cal-select">
+                <option *ngFor="let m of meses" [ngValue]="m.num">{{ m.nombre }}</option>
+              </select>
+              <select [(ngModel)]="anioActual" (ngModelChange)="onCambioPeriodoSelect()" class="cal-select">
+                <option *ngFor="let y of aniosDisponibles" [ngValue]="y">{{ y }}</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Leyenda de colores -->
+          <div class="cal-legend">
+            <span class="legend-item"><i class="dot dot-validada"></i> Validada (ES)</span>
+            <span class="legend-item"><i class="dot dot-pendiente"></i> Pendiente</span>
+            <span class="legend-item"><i class="dot dot-vencida"></i> Vencida</span>
+            <span class="legend-item"><i class="dot dot-programada"></i> Programada</span>
+          </div>
+        </div>
+
+        <!-- Cabecera de días de la semana -->
+        <div class="calendar-weekdays">
+          <div class="weekday-cell" *ngFor="let d of diasSemana">{{ d }}</div>
+        </div>
+
+        <!-- Cuadrícula de días -->
+        <div class="calendar-grid">
+          <div
+            *ngFor="let celda of diasCalendario"
+            class="day-cell"
+            [class.other-month]="!celda.esMesActual"
+            [class.is-today]="celda.esHoy">
+            <div class="day-header">
+              <span class="day-number" [class.today-badge]="celda.esHoy">{{ celda.dia }}</span>
+              <button
+                type="button"
+                class="btn-add-day"
+                (click)="abrirModalNuevaActividad(celda.fecha)"
+                title="Agregar actividad en esta fecha">
+                <i class="bi bi-plus"></i>
+              </button>
+            </div>
+
+            <div class="day-events">
+              <button
+                type="button"
+                *ngFor="let ev of celda.eventos"
+                class="cal-event-chip"
+                [class.ev-validada]="ev.entrada.estadoEntrada === 'VALIDADA'"
+                [class.ev-pendiente]="ev.entrada.estadoEntrada === 'PENDIENTE'"
+                [class.ev-vencida]="ev.entrada.estadoEntrada === 'VENCIDA'"
+                [class.ev-programada]="ev.entrada.estadoEntrada === 'PROGRAMADA'"
+                (click)="abrirValidacion(ev.actividad, ev.entrada)"
+                [title]="ev.actividad.servicio + ' · ' + (ev.actividad.orden || 'Sin ODS') + (ev.entrada.numeroEntrada ? ' · ' + ev.entrada.numeroEntrada : ' · Pendiente validar')">
+                <div class="chip-row-top">
+                  <i class="bi" [class.bi-arrow-repeat]="ev.actividad.tipoActividad === 'RECURRENTE'" [class.bi-lightning-charge-fill]="ev.actividad.tipoActividad === 'ONE_OFF'"></i>
+                  <span class="chip-title">{{ ev.actividad.servicio }}</span>
+                </div>
+                <div class="chip-row-bottom">
+                  <span *ngIf="ev.entrada.validada" class="chip-es">
+                    <i class="bi bi-check2-circle"></i> {{ ev.entrada.numeroEntrada }}
+                  </span>
+                  <span *ngIf="!ev.entrada.validada" class="chip-meta">
+                    {{ ev.actividad.tipoActividad === 'RECURRENTE' ? ('Mes ' + ev.entrada.numeroMes + '/' + ev.actividad.contratoMeses) : 'One-off' }}
+                  </span>
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel lateral: Entradas del Mes seleccionado -->
+      <aside class="month-sidepanel">
+        <div class="sidepanel-header">
+          <div>
+            <h3>Entradas de {{ nombreMesActual }} {{ anioActual }}</h3>
+            <p>Haz clic para validar la entrada (ES) del mes</p>
+          </div>
+          <span class="sidepanel-badge">{{ eventosDelMes.length }}</span>
+        </div>
+
+        <div class="sidepanel-body" *ngIf="eventosDelMes.length > 0; else sinEventosMes">
+          <div
+            *ngFor="let ev of eventosDelMes"
+            class="side-event-card"
+            [class.card-validada]="ev.entrada.estadoEntrada === 'VALIDADA'"
+            [class.card-vencida]="ev.entrada.estadoEntrada === 'VENCIDA'"
+            [class.card-pendiente]="ev.entrada.estadoEntrada === 'PENDIENTE'"
+            (click)="abrirValidacion(ev.actividad, ev.entrada)">
+            <div class="side-card-top">
+              <span class="badge-tipo" [class.is-recurrente]="ev.actividad.tipoActividad === 'RECURRENTE'" [class.is-oneoff]="ev.actividad.tipoActividad === 'ONE_OFF'">
+                <i class="bi" [class.bi-arrow-repeat]="ev.actividad.tipoActividad === 'RECURRENTE'" [class.bi-lightning-charge-fill]="ev.actividad.tipoActividad === 'ONE_OFF'"></i>
+                {{ ev.actividad.tipoActividad === 'RECURRENTE' ? 'Recurrente' : 'One-off' }}
+              </span>
+              <div class="side-card-top-right">
+                <span class="side-card-date">Día {{ ev.entrada.fechaProgramada.substring(8, 10) }}</span>
+                <button
+                  type="button"
+                  class="btn-mini-card-action btn-edit"
+                  (click)="$event.stopPropagation(); abrirModalEditarActividad(ev.actividad)"
+                  title="Editar actividad">
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <button
+                  type="button"
+                  class="btn-mini-card-action btn-delete"
+                  (click)="$event.stopPropagation(); eliminarActividad(ev.actividad)"
+                  title="Eliminar actividad">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </div>
+            </div>
+
+            <h4 class="side-card-title">{{ ev.actividad.servicio }}</h4>
+
+            <div class="side-card-meta">
+              <span *ngIf="ev.actividad.orden"><i class="bi bi-file-text"></i> {{ ev.actividad.orden }}</span>
+              <span *ngIf="ev.actividad.solicitud"><i class="bi bi-hash"></i> SS {{ ev.actividad.solicitud }}</span>
+              <span *ngIf="ev.actividad.tipoActividad === 'RECURRENTE'">
+                <i class="bi bi-layers"></i> Mes {{ ev.entrada.numeroMes }}/{{ ev.actividad.contratoMeses }}
+              </span>
+            </div>
+
+            <div class="side-card-footer">
+              <span *ngIf="ev.entrada.validada" class="status-pill pill-ok">
+                <i class="bi bi-check-circle-fill"></i> {{ ev.entrada.numeroEntrada }}
+              </span>
+              <span *ngIf="!ev.entrada.validada && ev.entrada.estadoEntrada === 'VENCIDA'" class="status-pill pill-danger">
+                <i class="bi bi-exclamation-circle-fill"></i> Vencida · Validar
+              </span>
+              <span *ngIf="!ev.entrada.validada && ev.entrada.estadoEntrada === 'PENDIENTE'" class="status-pill pill-warn">
+                <i class="bi bi-clock-fill"></i> Pendiente · Validar
+              </span>
+              <span *ngIf="!ev.entrada.validada && ev.entrada.estadoEntrada === 'PROGRAMADA'" class="status-pill pill-info">
+                <i class="bi bi-calendar-event"></i> Programada
+              </span>
+
+              <span class="side-pending-qty">Pend: <strong>{{ ev.actividad.cantPendiente ?? 0 }}</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <ng-template #sinEventosMes>
+          <div class="empty-sidepanel">
+            <i class="bi bi-calendar-x"></i>
+            <p>No hay actividades programadas para {{ nombreMesActual }} {{ anioActual }}.</p>
+            <button type="button" class="btn-primary-sm" (click)="abrirModalNuevaActividad()">
+              <i class="bi bi-plus-lg"></i> Agregar Actividad
+            </button>
+          </div>
+        </ng-template>
+      </aside>
+    </section>
+
+    <!-- ==================== VISTA B: CRONOGRAMA ANUAL (12 MESES) ==================== -->
+    <section class="annual-card" *ngIf="vistaCalendario === 'anual'">
+      <div class="calendar-topbar">
+        <div class="cal-nav-group">
+          <button type="button" class="btn-cal-nav" (click)="cambiarAnio(-1)" title="Año anterior">
+            <i class="bi bi-chevron-left"></i>
+          </button>
+          <span class="annual-year-label">Cronograma {{ anioActual }} (12 Meses)</span>
+          <button type="button" class="btn-cal-nav" (click)="cambiarAnio(1)" title="Año siguiente">
+            <i class="bi bi-chevron-right"></i>
+          </button>
+        </div>
+
+        <div class="cal-legend">
+          <span class="legend-item"><i class="dot dot-validada"></i> Validada (ES)</span>
+          <span class="legend-item"><i class="dot dot-pendiente"></i> Pendiente</span>
+          <span class="legend-item"><i class="dot dot-vencida"></i> Vencida</span>
+          <span class="legend-item"><i class="dot dot-programada"></i> Programada</span>
+        </div>
+      </div>
+
+      <div class="annual-table-wrap" *ngIf="actividadesFiltradas.length > 0; else sinActividadesAnual">
+        <table class="annual-matrix">
+          <thead>
+            <tr>
+              <th class="col-sticky-service">Servicio / Contrato</th>
+              <th class="col-ord">Orden (ODS)</th>
+              <th class="col-pend">Pend.</th>
+              <th *ngFor="let m of meses" [class.th-current-month]="m.num === mesActual">{{ m.abrev }}</th>
+              <th class="col-actions-annual">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let act of actividadesFiltradas">
+              <td class="col-sticky-service">
+                <div class="matrix-service-info">
+                  <span class="matrix-num">#{{ act.consecutivo || act.id }}</span>
+                  <div>
+                    <div class="matrix-service-name">{{ act.servicio }}</div>
+                    <div class="matrix-service-sub">
+                      <span class="badge-tipo-mini" [class.is-recurrente]="act.tipoActividad === 'RECURRENTE'" [class.is-oneoff]="act.tipoActividad === 'ONE_OFF'">
+                        {{ act.tipoActividad === 'RECURRENTE' ? (act.contratoMeses + 'm Recurrente') : 'One-off' }}
+                      </span>
+                      <span *ngIf="act.solicitud">SS {{ act.solicitud }}</span>
+                    </div>
+                  </div>
+                </div>
+              </td>
+              <td class="col-ord">{{ act.orden || '—' }}</td>
+              <td class="col-pend">
+                <span class="qty-badge" [class.qty-zero]="(act.cantPendiente ?? 0) === 0" [class.qty-pending]="(act.cantPendiente ?? 0) > 0">
+                  {{ act.cantPendiente ?? 0 }}
+                </span>
+              </td>
+              <td *ngFor="let m of meses" class="matrix-month-cell" [class.td-current-month]="m.num === mesActual">
+                <ng-container *ngIf="obtenerEntradaMesAnual(act, m.num) as ent; else sinMes">
+                  <button
+                    type="button"
+                    class="matrix-pill"
+                    [class.mp-validada]="ent.estadoEntrada === 'VALIDADA'"
+                    [class.mp-pendiente]="ent.estadoEntrada === 'PENDIENTE'"
+                    [class.mp-vencida]="ent.estadoEntrada === 'VENCIDA'"
+                    [class.mp-programada]="ent.estadoEntrada === 'PROGRAMADA'"
+                    (click)="abrirValidacion(act, ent)"
+                    [title]="(ent.validada ? 'Entrada: ' + ent.numeroEntrada + ' (' + formatearFechaCorta(ent.fechaEntrada) + ')' : 'Clic para validar entrada del mes ' + m.nombre)">
+                    <ng-container *ngIf="ent.validada">
+                      <i class="bi bi-check-lg"></i>
+                      <span>{{ ent.numeroEntrada }}</span>
+                    </ng-container>
+                    <ng-container *ngIf="!ent.validada">
+                      <span>{{ ent.estadoEntrada === 'VENCIDA' ? 'Venc.' : (ent.estadoEntrada === 'PENDIENTE' ? 'Pend.' : ('M' + ent.numeroMes)) }}</span>
+                    </ng-container>
+                  </button>
+                </ng-container>
+                <ng-template #sinMes>
+                  <span class="matrix-empty">—</span>
+                </ng-template>
+              </td>
+              <td class="col-actions-annual">
+                <div class="row-actions">
+                  <button type="button" class="btn-icon-action btn-edit" (click)="abrirModalEditarActividad(act)" title="Editar actividad">
+                    <i class="bi bi-pencil"></i>
+                  </button>
+                  <button type="button" class="btn-icon-action btn-delete" (click)="eliminarActividad(act)" title="Eliminar actividad">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <ng-template #sinActividadesAnual>
+        <div class="empty-state-box">
+          <i class="bi bi-calendar-range"></i>
+          <h4>Aún no hay actividades registradas</h4>
+          <p>Agrega tu primer servicio recurrente (ej. Internet Principal por 12 meses) o una actividad one-off.</p>
+          <button type="button" class="btn-primary-tic" (click)="abrirModalNuevaActividad()">
+            <i class="bi bi-plus-lg"></i> Agregar primera actividad
+          </button>
+        </div>
+      </ng-template>
+    </section>
+  </ng-container>
+
+  <!-- =========================================================================
+       SUBMÓDULO 2: CONTROL DE SERVICIOS (TABLA COMPLETA FORMATO EXCEL)
+       ========================================================================= -->
+  <section class="table-card" *ngIf="submoduloActivo === 'servicios'">
+    <div class="table-card-header">
+      <div>
+        <h3>Control Maestro de Servicios y Entradas</h3>
+        <p>Seguimiento consolidado de solicitudes (SS), órdenes (ODS), entradas de servicio (ES) y cantidades pendientes</p>
+      </div>
+
+      <div class="estado-pills">
+        <button type="button" class="estado-filter-btn" [class.active]="filtroEstadoTabla === 'TODOS'" (click)="filtroEstadoTabla = 'TODOS'">
+          Todos ({{ actividadesFiltradas.length }})
+        </button>
+        <button type="button" class="estado-filter-btn" [class.active]="filtroEstadoTabla === 'CON_PENDIENTES'" (click)="filtroEstadoTabla = 'CON_PENDIENTES'">
+          Con pendientes
+        </button>
+        <button type="button" class="estado-filter-btn" [class.active]="filtroEstadoTabla === 'VENCIDAS'" (click)="filtroEstadoTabla = 'VENCIDAS'">
+          Con vencidas
+        </button>
+        <button type="button" class="estado-filter-btn" [class.active]="filtroEstadoTabla === 'AL_DIA'" (click)="filtroEstadoTabla = 'AL_DIA'">
+          Al día (0 pend.)
+        </button>
+      </div>
+    </div>
+
+    <div class="table-responsive-wrap" *ngIf="actividadesTabla.length > 0; else sinServiciosTabla">
+      <table class="tic-table">
+        <thead>
+          <tr>
+            <th class="text-center">#</th>
+            <th>Servicio</th>
+            <th class="text-center">Tipo</th>
+            <th class="text-center">Contrato (Meses)</th>
+            <th>Solicitud</th>
+            <th class="text-center">Cantidades</th>
+            <th class="text-center">Fecha SS</th>
+            <th>Orden</th>
+            <th>Última entrada</th>
+            <th class="text-center">Fecha ult ES</th>
+            <th class="text-center">Cant. pendiente</th>
+            <th>Observaciones</th>
+            <th class="text-center">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let act of actividadesTabla">
+            <td class="text-center td-num">{{ act.consecutivo || act.id }}</td>
+            <td>
+              <div class="td-service-main">
+                <strong>{{ act.servicio }}</strong>
+                <div class="mini-progress-row">
+                  <div class="mini-progress-bar">
+                    <div class="mini-progress-fill" [style.width.%]="act.porcentajeAvance || 0"></div>
+                  </div>
+                  <span>{{ act.entradasValidadas || 0 }}/{{ act.entradas?.length || act.contratoMeses }}</span>
+                </div>
+              </div>
+            </td>
+            <td class="text-center">
+              <span class="badge-tipo" [class.is-recurrente]="act.tipoActividad === 'RECURRENTE'" [class.is-oneoff]="act.tipoActividad === 'ONE_OFF'">
+                <i class="bi" [class.bi-arrow-repeat]="act.tipoActividad === 'RECURRENTE'" [class.bi-lightning-charge-fill]="act.tipoActividad === 'ONE_OFF'"></i>
+                {{ act.tipoActividad === 'RECURRENTE' ? 'Recurrente' : 'One-off' }}
+              </span>
+            </td>
+            <td class="text-center">{{ act.contratoMeses }}</td>
+            <td><span class="mono-code">{{ act.solicitud || '—' }}</span></td>
+            <td class="text-center"><strong>{{ act.cantidades }}</strong></td>
+            <td class="text-center td-date">{{ formatearFechaCorta(act.fechaSs) }}</td>
+            <td><span class="ods-badge" *ngIf="act.orden; else sinDato">{{ act.orden }}</span></td>
+            <td>
+              <span class="es-badge" *ngIf="act.ultimaEntrada; else sinEntrada">
+                <i class="bi bi-check2-circle"></i> {{ act.ultimaEntrada }}
+              </span>
+              <ng-template #sinEntrada><span class="text-muted-sm">Sin validar</span></ng-template>
+            </td>
+            <td class="text-center td-date">{{ formatearFechaCorta(act.fechaUltEs) }}</td>
+            <td class="text-center">
+              <span class="qty-badge" [class.qty-zero]="(act.cantPendiente ?? 0) === 0" [class.qty-pending]="(act.cantPendiente ?? 0) > 0">
+                {{ act.cantPendiente ?? 0 }}
+              </span>
+            </td>
+            <td class="td-obs" [title]="act.observaciones || ''">{{ act.observaciones || '—' }}</td>
+            <td class="text-center">
+              <div class="row-actions">
+                <button type="button" class="btn-icon-action btn-validate" (click)="abrirValidacion(act)" title="Validar entradas mensuales (ES)">
+                  <i class="bi bi-calendar2-check"></i>
+                </button>
+                <button type="button" class="btn-icon-action btn-edit" (click)="abrirModalEditarActividad(act)" title="Editar actividad">
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <button type="button" class="btn-icon-action btn-delete" (click)="eliminarActividad(act)" title="Eliminar actividad">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <ng-template #sinDato><span class="text-muted-sm">—</span></ng-template>
+
+    <ng-template #sinServiciosTabla>
+      <div class="empty-state-box">
+        <i class="bi bi-inbox"></i>
+        <h4>No se encontraron servicios con los filtros aplicados</h4>
+        <p>Prueba cambiando el filtro de tipo de actividad o agrega una nueva actividad TIC.</p>
+        <button type="button" class="btn-primary-tic" (click)="abrirModalNuevaActividad()">
+          <i class="bi bi-plus-lg"></i> Nueva Actividad
+        </button>
+      </div>
+    </ng-template>
+  </section>
+
+  <!-- =========================================================================
+       SUBMÓDULO 3: RESUMEN E INDICADORES TIC
+       ========================================================================= -->
+  <section class="resumen-workspace" *ngIf="submoduloActivo === 'resumen'">
+    <div class="resumen-topbar">
+      <div>
+        <h3>Resumen Ejecutivo TIC — {{ nombreMesActual }} {{ anioActual }}</h3>
+        <p>Cumplimiento mensual de entradas de servicio y estado de contratos activos</p>
+      </div>
+      <div class="cal-period-selects">
+        <select [(ngModel)]="mesActual" (ngModelChange)="onCambioPeriodoSelect()" class="cal-select">
+          <option *ngFor="let m of meses" [ngValue]="m.num">{{ m.nombre }}</option>
+        </select>
+        <select [(ngModel)]="anioActual" (ngModelChange)="onCambioPeriodoSelect()" class="cal-select">
+          <option *ngFor="let y of aniosDisponibles" [ngValue]="y">{{ y }}</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="resumen-kpis-grid" *ngIf="resumen">
+      <div class="res-kpi-card">
+        <span class="res-kpi-label">Total Servicios / Actividades</span>
+        <strong class="res-kpi-num">{{ resumen.totalActividades }}</strong>
+        <span class="res-kpi-sub">{{ resumen.totalRecurrentes }} recurrentes · {{ resumen.totalOneOff }} one-off</span>
+      </div>
+
+      <div class="res-kpi-card res-ok">
+        <span class="res-kpi-label">Cumplimiento {{ nombreMesActual }}</span>
+        <strong class="res-kpi-num">{{ resumen.porcentajeCumplimientoMes }}%</strong>
+        <span class="res-kpi-sub">{{ resumen.entradasMesValidadas }} de {{ resumen.entradasMesProgramadas }} entradas validadas</span>
+      </div>
+
+      <div class="res-kpi-card res-warn">
+        <span class="res-kpi-label">Cantidades Pendientes</span>
+        <strong class="res-kpi-num">{{ resumen.totalCantidadPendiente }}</strong>
+        <span class="res-kpi-sub">Saldo total por recibir en contratos activos</span>
+      </div>
+
+      <div class="res-kpi-card res-danger">
+        <span class="res-kpi-label">Entradas Vencidas sin ES</span>
+        <strong class="res-kpi-num">{{ resumen.entradasVencidasTotal }}</strong>
+        <span class="res-kpi-sub">Meses pasados pendientes por registrar ES</span>
+      </div>
+    </div>
+
+    <div class="resumen-two-cols">
+      <!-- Cumplimiento mes a mes -->
+      <div class="resumen-panel" *ngIf="resumen">
+        <h4><i class="bi bi-bar-chart-fill"></i> Cumplimiento Mensual de Entradas ({{ anioActual }})</h4>
+        <div class="monthly-bars">
+          <div class="month-bar-row" *ngFor="let cm of resumen.cumplimientoMensual">
+            <span class="mbar-name">{{ cm.abrev }}</span>
+            <div class="mbar-track">
+              <div class="mbar-fill" [style.width.%]="cm.porcentaje" [class.mbar-complete]="cm.porcentaje === 100 && cm.programadas > 0"></div>
+            </div>
+            <span class="mbar-stats">{{ cm.validadas }}/{{ cm.programadas }}</span>
+            <span class="mbar-pct">{{ cm.programadas > 0 ? (cm.porcentaje + '%') : '—' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Alertas de entradas por validar -->
+      <div class="resumen-panel">
+        <h4><i class="bi bi-bell-fill"></i> Entradas Pendientes o Vencidas por Validar</h4>
+        <div class="alerts-list" *ngIf="alertasEntradasAtrasadas.length > 0; else todoAlDia">
+          <div class="alert-item-row" *ngFor="let al of alertasEntradasAtrasadas">
+            <div class="alert-item-info">
+              <span class="alert-dot" [class.is-vencida]="al.entrada.estadoEntrada === 'VENCIDA'"></span>
+              <div>
+                <strong>{{ al.actividad.servicio }}</strong>
+                <div class="alert-item-sub">
+                  {{ nombreCompletoMes(al.entrada.mes) }} {{ al.entrada.anio }} ·
+                  {{ al.actividad.orden || 'Sin ODS' }} ·
+                  {{ al.entrada.estadoEntrada === 'VENCIDA' ? 'Vencida' : 'Mes actual' }}
+                </div>
+              </div>
+            </div>
+            <button type="button" class="btn-validate-sm" (click)="abrirValidacion(al.actividad, al.entrada)">
+              Validar ES
+            </button>
+          </div>
+        </div>
+        <ng-template #todoAlDia>
+          <div class="empty-alerts">
+            <i class="bi bi-check-circle-fill"></i>
+            <p>¡Excelente! No hay entradas vencidas ni pendientes por validar.</p>
+          </div>
+        </ng-template>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       MODAL 1: AGREGAR / EDITAR ACTIVIDAD TIC
+       ========================================================================= -->
+  <div class="modal-backdrop-tic" *ngIf="mostrarModalActividad" (click)="cerrarModalActividad()">
+    <div class="modal-box-tic modal-lg" (click)="$event.stopPropagation()">
+      <div class="modal-header-tic">
+        <div class="modal-title-group">
+          <div class="modal-icon-circle">
+            <i class="bi" [class.bi-plus-lg]="!modoEdicion" [class.bi-pencil-fill]="modoEdicion"></i>
+          </div>
+          <div>
+            <h3>{{ modoEdicion ? 'Editar Actividad TIC' : 'Agregar Actividad TIC' }}</h3>
+            <p>Registra servicios recurrentes (multi-mes) o actividades puntuales (one-off)</p>
+          </div>
+        </div>
+        <button type="button" class="btn-modal-close" (click)="cerrarModalActividad()">×</button>
+      </div>
+
+      <div class="modal-body-tic">
+        <!-- Botón de ejemplo rápido solo al crear -->
+        <div class="example-banner" *ngIf="!modoEdicion">
+          <span><i class="bi bi-lightbulb-fill"></i> ¿Quieres probar con el ejemplo de Internet Principal (12 meses)?</span>
+          <button type="button" class="btn-example" (click)="cargarEjemploInternet()">Cargar ejemplo</button>
+        </div>
+
+        <!-- Selector visual de Tipo de Actividad -->
+        <div class="form-section-label">Tipo de Actividad</div>
+        <div class="tipo-cards-grid">
+          <button
+            type="button"
+            class="tipo-select-card"
+            [class.selected]="formActividad.tipoActividad === 'RECURRENTE'"
+            (click)="seleccionarTipoEnForm('RECURRENTE')">
+            <div class="tcard-icon rec"><i class="bi bi-arrow-repeat"></i></div>
+            <div class="tcard-info">
+              <strong>Recurrente (Varios meses)</strong>
+              <span>Abarca varios meses en el calendario con validación mensual de ES</span>
+            </div>
+            <i class="bi bi-check-circle-fill check-mark" *ngIf="formActividad.tipoActividad === 'RECURRENTE'"></i>
+          </button>
+
+          <button
+            type="button"
+            class="tipo-select-card"
+            [class.selected]="formActividad.tipoActividad === 'ONE_OFF'"
+            (click)="seleccionarTipoEnForm('ONE_OFF')">
+            <div class="tcard-icon one"><i class="bi bi-lightning-charge-fill"></i></div>
+            <div class="tcard-info">
+              <strong>One-off (Puntual)</strong>
+              <span>Actividad única en una sola fecha / mes</span>
+            </div>
+            <i class="bi bi-check-circle-fill check-mark" *ngIf="formActividad.tipoActividad === 'ONE_OFF'"></i>
+          </button>
+        </div>
+
+        <!-- Campos principales solicitados -->
+        <div class="form-grid-tic">
+          <div class="fg-item span-2">
+            <label>Nombre del servicio <span class="req">*</span></label>
+            <input
+              type="text"
+              class="tic-input"
+              [(ngModel)]="formActividad.servicio"
+              placeholder="Ej: Internet Principal" />
+          </div>
+
+          <div class="fg-item">
+            <label>Solicitud (SS)</label>
+            <input
+              type="text"
+              class="tic-input"
+              [(ngModel)]="formActividad.solicitud"
+              placeholder="Ej: 3807" />
+          </div>
+
+          <div class="fg-item">
+            <label>Orden (ODS)</label>
+            <input
+              type="text"
+              class="tic-input"
+              [(ngModel)]="formActividad.orden"
+              placeholder="Ej: ODS - 9860" />
+          </div>
+
+          <div class="fg-item">
+            <label>Cantidades <span class="req">*</span></label>
+            <input
+              type="number"
+              min="1"
+              class="tic-input"
+              [(ngModel)]="formActividad.cantidades"
+              (ngModelChange)="cantidadesEditadasManual = true"
+              placeholder="Ej: 12" />
+          </div>
+
+          <div class="fg-item">
+            <label>Categoría TIC</label>
+            <select class="tic-input" [(ngModel)]="formActividad.categoria">
+              <option *ngFor="let cat of categoriasTic" [value]="cat">{{ cat }}</option>
+            </select>
+          </div>
+
+          <!-- Duración para Recurrente -->
+          <div class="fg-item span-2" *ngIf="formActividad.tipoActividad === 'RECURRENTE'">
+            <label>Contrato (Meses que abarca) <span class="req">*</span></label>
+            <div class="duration-row">
+              <input
+                type="number"
+                min="1"
+                max="12"
+                class="tic-input duration-input"
+                [(ngModel)]="formActividad.contratoMeses"
+                (ngModelChange)="onContratoMesesChange()" />
+              <div class="quick-months">
+                <button type="button" *ngFor="let m of [3, 6, 12]" [class.active]="formActividad.contratoMeses === m" (click)="seleccionarDuracionRapida(m)">
+                  {{ m }} meses
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="fg-item">
+            <label>{{ formActividad.tipoActividad === 'RECURRENTE' ? 'Fecha inicio del contrato' : 'Fecha programada' }} <span class="req">*</span></label>
+            <input
+              type="date"
+              class="tic-input"
+              [(ngModel)]="formActividad.fechaInicio"
+              (ngModelChange)="onFechaInicioChange()" />
+          </div>
+
+          <div class="fg-item" *ngIf="formActividad.tipoActividad === 'RECURRENTE'">
+            <label>Día de control mensual (1-28)</label>
+            <input
+              type="number"
+              min="1"
+              max="28"
+              class="tic-input"
+              [(ngModel)]="formActividad.diaCorte" />
+          </div>
+
+          <div class="fg-item">
+            <label># Consecutivo (opcional)</label>
+            <input
+              type="number"
+              min="1"
+              class="tic-input"
+              [(ngModel)]="formActividad.consecutivo"
+              placeholder="Automático" />
+          </div>
+
+          <!-- Entrada inicial opcional al crear -->
+          <ng-container *ngIf="!modoEdicion">
+            <div class="fg-item">
+              <label>Última entrada ES (opcional)</label>
+              <input
+                type="text"
+                class="tic-input"
+                [(ngModel)]="formActividad.ultimaEntrada"
+                placeholder="Ej: ES-15473" />
+            </div>
+
+            <div class="fg-item">
+              <label>Fecha ult ES (opcional)</label>
+              <input
+                type="date"
+                class="tic-input"
+                [(ngModel)]="formActividad.fechaUltEs" />
+            </div>
+          </ng-container>
+
+          <div class="fg-item span-2">
+            <label>Observaciones</label>
+            <textarea
+              rows="2"
+              class="tic-input"
+              [(ngModel)]="formActividad.observaciones"
+              placeholder="Notas adicionales del servicio, proveedor o condiciones del contrato..."></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer-tic">
+        <button type="button" class="btn-outline-tic" (click)="cerrarModalActividad()">Cancelar</button>
+        <button type="button" class="btn-primary-tic" (click)="guardarActividad()" [disabled]="guardando">
+          <i class="bi" [class.bi-check-lg]="!guardando" [class.bi-arrow-repeat]="guardando" [class.spin]="guardando"></i>
+          <span>{{ guardando ? 'Guardando...' : (modoEdicion ? 'Guardar Cambios' : 'Crear Actividad') }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 2: VALIDACIÓN MENSUAL DE ENTRADA DE SERVICIO (ES)
+       ========================================================================= -->
+  <div class="modal-backdrop-tic" *ngIf="mostrarModalValidacion && actividadSeleccionada && entradaSeleccionada" (click)="cerrarModalValidacion()">
+    <div class="modal-box-tic modal-lg" (click)="$event.stopPropagation()">
+      <div class="modal-header-tic">
+        <div class="modal-title-group">
+          <div class="modal-icon-circle icon-validate">
+            <i class="bi bi-patch-check-fill"></i>
+          </div>
+          <div>
+            <h3>{{ actividadSeleccionada.servicio }}</h3>
+            <p>
+              {{ actividadSeleccionada.tipoActividad === 'RECURRENTE' ? ('Contrato Recurrente · ' + actividadSeleccionada.contratoMeses + ' meses') : 'Actividad One-off (Puntual)' }}
+              <span *ngIf="actividadSeleccionada.orden"> · {{ actividadSeleccionada.orden }}</span>
+              <span *ngIf="actividadSeleccionada.solicitud"> · SS {{ actividadSeleccionada.solicitud }}</span>
+            </p>
+          </div>
+        </div>
+        <button type="button" class="btn-modal-close" (click)="cerrarModalValidacion()">×</button>
+      </div>
+
+      <div class="modal-body-tic">
+        <!-- Ficha resumen del servicio -->
+        <div class="service-summary-strip">
+          <div class="sum-chip">
+            <span>Fecha SS</span>
+            <strong>{{ formatearFechaCorta(actividadSeleccionada.fechaSs) }}</strong>
+          </div>
+          <div class="sum-chip">
+            <span>Cantidades</span>
+            <strong>{{ actividadSeleccionada.cantidades }}</strong>
+          </div>
+          <div class="sum-chip">
+            <span>Cant. pendiente</span>
+            <strong [class.text-ok]="(actividadSeleccionada.cantPendiente ?? 0) === 0" [class.text-warn]="(actividadSeleccionada.cantPendiente ?? 0) > 0">
+              {{ actividadSeleccionada.cantPendiente ?? 0 }}
+            </strong>
+          </div>
+          <div class="sum-chip">
+            <span>Última entrada</span>
+            <strong>{{ actividadSeleccionada.ultimaEntrada || 'Sin validar' }}</strong>
+          </div>
+          <div class="sum-chip">
+            <span>Fecha ult ES</span>
+            <strong>{{ formatearFechaCorta(actividadSeleccionada.fechaUltEs) }}</strong>
+          </div>
+        </div>
+
+        <!-- Línea de tiempo de meses del contrato (para navegar entre meses) -->
+        <div class="timeline-section" *ngIf="(actividadSeleccionada.entradas?.length || 0) > 1">
+          <div class="form-section-label">Meses del contrato ({{ actividadSeleccionada.entradasValidadas }}/{{ actividadSeleccionada.entradas?.length }} validados)</div>
+          <div class="months-timeline">
+            <button
+              type="button"
+              *ngFor="let ent of actividadSeleccionada.entradas"
+              class="timeline-month-pill"
+              [class.active]="entradaSeleccionada.id === ent.id"
+              [class.tm-validada]="ent.estadoEntrada === 'VALIDADA'"
+              [class.tm-vencida]="ent.estadoEntrada === 'VENCIDA'"
+              [class.tm-pendiente]="ent.estadoEntrada === 'PENDIENTE'"
+              (click)="seleccionarEntradaEnModal(ent)">
+              <span class="tm-num">M{{ ent.numeroMes }}</span>
+              <span class="tm-label">{{ nombreCortoMes(ent.mes) }} {{ ent.anio }}</span>
+              <i class="bi bi-check-circle-fill" *ngIf="ent.validada"></i>
+              <i class="bi bi-exclamation-circle-fill" *ngIf="!ent.validada && ent.estadoEntrada === 'VENCIDA'"></i>
+              <i class="bi bi-clock" *ngIf="!ent.validada && ent.estadoEntrada !== 'VENCIDA'"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Formulario de validación del mes seleccionado -->
+        <div class="validation-panel">
+          <div class="val-panel-head">
+            <div>
+              <h4>
+                Validación: {{ nombreCompletoMes(entradaSeleccionada.mes) }} {{ entradaSeleccionada.anio }}
+                <span class="val-mes-tag" *ngIf="actividadSeleccionada.tipoActividad === 'RECURRENTE'">
+                  Mes {{ entradaSeleccionada.numeroMes }} de {{ actividadSeleccionada.contratoMeses }}
+                </span>
+              </h4>
+              <small>Fecha programada: {{ formatearFechaCompleta(entradaSeleccionada.fechaProgramada) }}</small>
+            </div>
+            <span class="status-pill"
+              [class.pill-ok]="entradaSeleccionada.validada"
+              [class.pill-danger]="!entradaSeleccionada.validada && entradaSeleccionada.estadoEntrada === 'VENCIDA'"
+              [class.pill-warn]="!entradaSeleccionada.validada && entradaSeleccionada.estadoEntrada === 'PENDIENTE'"
+              [class.pill-info]="!entradaSeleccionada.validada && entradaSeleccionada.estadoEntrada === 'PROGRAMADA'">
+              {{ entradaSeleccionada.validada ? 'Entrada Validada' : entradaSeleccionada.estadoEntrada }}
+            </span>
+          </div>
+
+          <div class="form-grid-tic">
+            <div class="fg-item">
+              <label>Número de entrada (ES) <span class="req">*</span></label>
+              <input
+                type="text"
+                class="tic-input"
+                [(ngModel)]="formValidacion.numeroEntrada"
+                placeholder="Ej: ES-15473" />
+            </div>
+
+            <div class="fg-item">
+              <label>Fecha de entrada (Fecha ES) <span class="req">*</span></label>
+              <input
+                type="date"
+                class="tic-input"
+                [(ngModel)]="formValidacion.fechaEntrada" />
+            </div>
+
+            <div class="fg-item">
+              <label>Cantidad recibida</label>
+              <input
+                type="number"
+                min="1"
+                class="tic-input"
+                [(ngModel)]="formValidacion.cantidadEntrada" />
+            </div>
+
+            <div class="fg-item">
+              <label>Observaciones del mes</label>
+              <input
+                type="text"
+                class="tic-input"
+                [(ngModel)]="formValidacion.observaciones"
+                placeholder="Ej: Servicio recibido a satisfacción" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer-tic modal-footer-between">
+        <div class="footer-left-btns">
+          <button
+            type="button"
+            class="btn-outline-tic"
+            (click)="cerrarModalValidacion(); abrirModalEditarActividad(actividadSeleccionada!)"
+            [disabled]="guardando"
+            title="Editar los datos de esta actividad">
+            <i class="bi bi-pencil"></i>
+            <span>Editar</span>
+          </button>
+          <button
+            type="button"
+            class="btn-danger-outline"
+            (click)="eliminarActividad(actividadSeleccionada!)"
+            [disabled]="guardando"
+            title="Eliminar esta actividad">
+            <i class="bi bi-trash"></i>
+            <span>Eliminar</span>
+          </button>
+          <button
+            type="button"
+            class="btn-outline-tic"
+            *ngIf="entradaSeleccionada.validada"
+            (click)="revertirValidacion()"
+            [disabled]="guardando"
+            title="Quitar validación de este mes">
+            <i class="bi bi-arrow-counterclockwise"></i>
+            <span>Marcar pendiente</span>
+          </button>
+        </div>
+
+        <div class="footer-right-btns">
+          <button type="button" class="btn-outline-tic" (click)="cerrarModalValidacion()">Cerrar</button>
+          <button
+            type="button"
+            class="btn-primary-tic"
+            (click)="formValidacion.validada = true; guardarValidacionEntrada()"
+            [disabled]="guardando">
+            <i class="bi bi-check2-circle"></i>
+            <span>{{ entradaSeleccionada.validada ? 'Actualizar Entrada' : 'Validar Entrada (ES)' }}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  </div>
+</div>

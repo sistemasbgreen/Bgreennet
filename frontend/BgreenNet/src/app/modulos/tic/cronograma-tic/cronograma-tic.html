@@ -1,0 +1,685 @@
+﻿<div class="crono-container">
+
+  <!-- Toast interno -->
+  <div class="crono-toast" *ngIf="mensajeToast">
+    <i class="bi bi-check-circle-fill"></i>
+    <span>{{ mensajeToast }}</span>
+  </div>
+
+  <!-- Input oculto para importar Excel -->
+  <input
+    #excelFileInput
+    type="file"
+    accept=".xlsx,.csv"
+    style="display: none"
+    (change)="onArchivoExcelSeleccionado($event)" />
+
+  <!-- Alerta de error -->
+  <div class="crono-error" *ngIf="error">
+    <i class="bi bi-exclamation-triangle-fill"></i>
+    <span>{{ error }}</span>
+    <button type="button" class="btn-retry" (click)="cargarItems()">Reintentar</button>
+  </div>
+
+  <!-- ==================== KPIs ==================== -->
+  <section class="crono-kpis">
+    <div class="ckpi-card ckpi-total">
+      <div class="ckpi-icon"><i class="bi" [class.bi-list-task]="!esDesarrollo" [class.bi-code-slash]="esDesarrollo"></i></div>
+      <div class="ckpi-body">
+        <span class="ckpi-label">{{ esDesarrollo ? 'Total desarrollos' : 'Total tareas' }}</span>
+        <strong class="ckpi-val">{{ kpiTotal }}</strong>
+        <span class="ckpi-sub">{{ conteoPorEstado('PENDIENTE') }} pendientes por iniciar</span>
+      </div>
+    </div>
+
+    <div class="ckpi-card ckpi-prog">
+      <div class="ckpi-icon"><i class="bi bi-lightning-charge-fill"></i></div>
+      <div class="ckpi-body">
+        <span class="ckpi-label">En curso</span>
+        <strong class="ckpi-val">{{ kpiEnProgreso }}</strong>
+        <span class="ckpi-sub">{{ conteoPorEstado('EN_REVISION') }} en revisión</span>
+      </div>
+    </div>
+
+    <div class="ckpi-card ckpi-done">
+      <div class="ckpi-icon"><i class="bi bi-check2-all"></i></div>
+      <div class="ckpi-body">
+        <span class="ckpi-label">Completados</span>
+        <strong class="ckpi-val">{{ kpiCompletados }}</strong>
+        <span class="ckpi-sub">{{ kpiPorcentajeCompletados }}% del total</span>
+      </div>
+    </div>
+
+    <div class="ckpi-card ckpi-alert">
+      <div class="ckpi-icon"><i class="bi bi-exclamation-octagon-fill"></i></div>
+      <div class="ckpi-body">
+        <span class="ckpi-label">Vencidos / Bloqueados</span>
+        <strong class="ckpi-val">{{ kpiVencidos + conteoPorEstado('BLOQUEADO') }}</strong>
+        <span class="ckpi-sub">{{ kpiVencidos }} vencidos · {{ conteoPorEstado('BLOQUEADO') }} bloqueados</span>
+      </div>
+    </div>
+
+    <div class="ckpi-card ckpi-ring-card">
+      <div class="ckpi-ring" [style.--pct]="kpiAvancePromedio">
+        <span>{{ kpiAvancePromedio }}%</span>
+      </div>
+      <div class="ckpi-body">
+        <span class="ckpi-label">Avance general</span>
+        <span class="ckpi-sub">Promedio ponderado del cronograma</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TOOLBAR ==================== -->
+  <section class="crono-toolbar">
+    <div class="toolbar-row">
+      <div class="view-switcher">
+        <button type="button" [class.active]="vistaModo === 'tabla'" (click)="vistaModo = 'tabla'">
+          <i class="bi bi-list-ul"></i>
+          <span>Lista</span>
+        </button>
+        <button type="button" [class.active]="vistaModo === 'gantt'" (click)="vistaModo = 'gantt'">
+          <i class="bi bi-bar-chart-steps"></i>
+          <span>Cronograma</span>
+        </button>
+      </div>
+
+      <div class="toolbar-actions">
+        <div class="excel-group" role="group" aria-label="Opciones de Excel">
+          <span class="excel-group-label"><i class="bi bi-file-earmark-spreadsheet-fill"></i> Excel</span>
+          <button type="button" (click)="descargarPlantilla()" title="Descargar plantilla de ejemplo">
+            <i class="bi bi-download"></i>
+            <span>Plantilla</span>
+          </button>
+          <button type="button" (click)="abrirSelectorExcel()" title="Importar desde archivo .xlsx o .csv">
+            <i class="bi bi-upload"></i>
+            <span>Importar</span>
+          </button>
+          <button type="button" (click)="exportarExcel()" title="Exportar a archivo .xlsx">
+            <i class="bi bi-box-arrow-up-right"></i>
+            <span>Exportar</span>
+          </button>
+        </div>
+
+        <button type="button" class="btn-crono-primary" (click)="abrirModalNuevo()">
+          <i class="bi bi-plus-lg"></i>
+          <span>{{ esDesarrollo ? 'Nuevo desarrollo' : 'Nueva tarea' }}</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="toolbar-row toolbar-row-filters">
+      <div class="crono-search">
+        <i class="bi bi-search"></i>
+        <input
+          type="text"
+          [(ngModel)]="busqueda"
+          [placeholder]="'Buscar por código, ' + labelTituloCampo.toLowerCase() + ' o responsable...'" />
+        <button *ngIf="busqueda" type="button" class="btn-clear" (click)="busqueda = ''">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <div class="estado-chips">
+        <button type="button" class="chip" [class.active]="filtroEstado === 'TODOS'" (click)="filtroEstado = 'TODOS'">
+          Todos <span class="chip-count">{{ kpiTotal }}</span>
+        </button>
+        <button
+          type="button"
+          *ngFor="let est of estadosOpciones"
+          class="chip"
+          [ngClass]="'chip-' + est.value.toLowerCase()"
+          [class.active]="filtroEstado === est.value"
+          (click)="filtroEstado = est.value">
+          <i class="estado-dot" [ngClass]="'dot-' + est.value.toLowerCase()"></i>
+          {{ est.label }}
+          <span class="chip-count">{{ conteoPorEstado(est.value) }}</span>
+        </button>
+      </div>
+
+      <select class="crono-select" [(ngModel)]="filtroResponsable" title="Filtrar por responsable">
+        <option value="TODOS">Todos los responsables</option>
+        <option *ngFor="let r of responsablesDisponibles" [value]="r">{{ r }}</option>
+        <option *ngIf="haySinAsignar" value="SIN_ASIGNAR">Sin asignar</option>
+      </select>
+
+      <select class="crono-select" [(ngModel)]="filtroPrioridad">
+        <option value="TODOS">Todas las prioridades</option>
+        <option *ngFor="let prio of prioridadesOpciones" [value]="prio.value">{{ prio.label }}</option>
+      </select>
+
+      <button
+        type="button"
+        class="btn-group-toggle"
+        [class.active]="agruparPorResponsable"
+        (click)="agruparPorResponsable = !agruparPorResponsable"
+        title="Organizar y agrupar actividades por responsable">
+        <i class="bi bi-people-fill"></i>
+        <span>Agrupar por responsable</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ==================== VISTA LISTA ==================== -->
+  <section class="crono-card" *ngIf="vistaModo === 'tabla'">
+    <div class="table-wrap" *ngIf="itemsFiltrados.length > 0; else emptyState">
+      <table class="crono-table">
+        <thead>
+          <tr>
+            <th class="col-code">Código</th>
+            <th>{{ labelTituloCampo }}</th>
+            <th>Responsable</th>
+            <th class="text-center">Prioridad</th>
+            <th class="text-center">Estado</th>
+            <th>Periodo</th>
+            <th class="col-progress">Avance</th>
+            <th class="text-center col-actions"></th>
+          </tr>
+        </thead>
+        <tbody>
+          <ng-container *ngIf="!agruparPorResponsable">
+            <tr *ngFor="let it of itemsFiltrados" [ngClass]="'row-prio-' + it.prioridad.toLowerCase()" (dblclick)="abrirModalEditar(it)">
+              <td class="col-code"><span class="code-pill">{{ it.codigo || '—' }}</span></td>
+              <td class="td-title">
+                <strong [title]="it.titulo">{{ it.titulo }}</strong>
+                <div class="td-title-sub">
+                  <span *ngIf="it.faseModulo"><i class="bi bi-folder2"></i> {{ it.faseModulo }}</span>
+                  <span *ngIf="it.observaciones" class="td-obs" [title]="it.observaciones"><i class="bi bi-chat-left-text"></i> {{ it.observaciones }}</span>
+                </div>
+              </td>
+              <td>
+                <div class="owner-cell" *ngIf="it.responsable; else sinResponsable">
+                  <span class="owner-avatar">{{ iniciales(it.responsable) }}</span>
+                  <span class="owner-name">{{ it.responsable }}</span>
+                </div>
+                <ng-template #sinResponsable><span class="muted">Sin asignar</span></ng-template>
+              </td>
+              <td class="text-center">
+                <span class="prio-badge" [ngClass]="'prio-' + it.prioridad.toLowerCase()">
+                  <i class="bi bi-flag-fill"></i> {{ etiquetaPrioridad(it.prioridad) }}
+                </span>
+              </td>
+              <td class="text-center">
+                <span class="estado-badge" [ngClass]="'est-' + it.estado.toLowerCase()">
+                  <i class="estado-dot" [ngClass]="'dot-' + it.estado.toLowerCase()"></i>
+                  {{ etiquetaEstado(it.estado) }}
+                </span>
+              </td>
+              <td class="td-period">
+                <div class="period-dates">
+                  <span>{{ formatearFecha(it.fechaInicio) }}</span>
+                  <i class="bi bi-arrow-right"></i>
+                  <span [class.overdue]="estaVencido(it)">{{ formatearFecha(it.fechaFin) }}</span>
+                </div>
+                <small *ngIf="it.duracionDias" class="period-days">
+                  {{ it.duracionDias }} días
+                  <span *ngIf="estaVencido(it)" class="overdue-tag">Vencido</span>
+                </small>
+              </td>
+              <td class="col-progress">
+                <div class="progress-cell">
+                  <div class="pbar-track">
+                    <div class="pbar-fill" [style.width.%]="it.avance || 0" [ngClass]="'fill-' + it.estado.toLowerCase()"></div>
+                  </div>
+                  <span class="pbar-pct">{{ it.avance || 0 }}%</span>
+                </div>
+              </td>
+              <td class="text-center col-actions">
+                <div class="row-actions">
+                  <button type="button" class="btn-row-icon btn-edit" (click)="abrirModalEditar(it)" title="Editar">
+                    <i class="bi bi-pencil"></i>
+                  </button>
+                  <button type="button" class="btn-row-icon btn-delete" (click)="eliminarItem(it)" title="Eliminar">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </ng-container>
+
+          <ng-container *ngIf="agruparPorResponsable">
+            <ng-container *ngFor="let grupo of gruposPorResponsable">
+              <tr class="owner-group-row">
+                <td colspan="8">
+                  <div class="owner-group-header">
+                    <div class="owner-group-left">
+                      <span class="owner-avatar" [class.avatar-unassigned]="grupo.sinAsignar">{{ grupo.iniciales }}</span>
+                      <strong>{{ grupo.responsable }}</strong>
+                      <span class="group-count-pill">{{ grupo.items.length }} {{ grupo.items.length === 1 ? 'registro' : 'registros' }}</span>
+                    </div>
+                    <div class="owner-group-stats">
+                      <span><i class="bi bi-check2-circle"></i> {{ grupo.completados }}/{{ grupo.items.length }} completados</span>
+                      <span class="group-avg-pill">{{ grupo.avancePromedio }}% avance</span>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+
+              <tr *ngFor="let it of grupo.items" [ngClass]="'row-prio-' + it.prioridad.toLowerCase()" (dblclick)="abrirModalEditar(it)">
+                <td class="col-code"><span class="code-pill">{{ it.codigo || '—' }}</span></td>
+                <td class="td-title">
+                  <strong [title]="it.titulo">{{ it.titulo }}</strong>
+                  <div class="td-title-sub">
+                    <span *ngIf="it.faseModulo"><i class="bi bi-folder2"></i> {{ it.faseModulo }}</span>
+                    <span *ngIf="it.observaciones" class="td-obs" [title]="it.observaciones"><i class="bi bi-chat-left-text"></i> {{ it.observaciones }}</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="owner-cell" *ngIf="it.responsable; else sinRespGrupo">
+                    <span class="owner-avatar">{{ iniciales(it.responsable) }}</span>
+                    <span class="owner-name">{{ it.responsable }}</span>
+                  </div>
+                  <ng-template #sinRespGrupo><span class="muted">Sin asignar</span></ng-template>
+                </td>
+                <td class="text-center">
+                  <span class="prio-badge" [ngClass]="'prio-' + it.prioridad.toLowerCase()">
+                    <i class="bi bi-flag-fill"></i> {{ etiquetaPrioridad(it.prioridad) }}
+                  </span>
+                </td>
+                <td class="text-center">
+                  <span class="estado-badge" [ngClass]="'est-' + it.estado.toLowerCase()">
+                    <i class="estado-dot" [ngClass]="'dot-' + it.estado.toLowerCase()"></i>
+                    {{ etiquetaEstado(it.estado) }}
+                  </span>
+                </td>
+                <td class="td-period">
+                  <div class="period-dates">
+                    <span>{{ formatearFecha(it.fechaInicio) }}</span>
+                    <i class="bi bi-arrow-right"></i>
+                    <span [class.overdue]="estaVencido(it)">{{ formatearFecha(it.fechaFin) }}</span>
+                  </div>
+                  <small *ngIf="it.duracionDias" class="period-days">
+                    {{ it.duracionDias }} días
+                    <span *ngIf="estaVencido(it)" class="overdue-tag">Vencido</span>
+                  </small>
+                </td>
+                <td class="col-progress">
+                  <div class="progress-cell">
+                    <div class="pbar-track">
+                      <div class="pbar-fill" [style.width.%]="it.avance || 0" [ngClass]="'fill-' + it.estado.toLowerCase()"></div>
+                    </div>
+                    <span class="pbar-pct">{{ it.avance || 0 }}%</span>
+                  </div>
+                </td>
+                <td class="text-center col-actions">
+                  <div class="row-actions">
+                    <button type="button" class="btn-row-icon btn-edit" (click)="abrirModalEditar(it)" title="Editar">
+                      <i class="bi bi-pencil"></i>
+                    </button>
+                    <button type="button" class="btn-row-icon btn-delete" (click)="eliminarItem(it)" title="Eliminar">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </ng-container>
+          </ng-container>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ==================== VISTA CRONOGRAMA (GANTT) ==================== -->
+  <section class="crono-card" *ngIf="vistaModo === 'gantt'">
+    <ng-container *ngIf="itemsFiltrados.length > 0; else emptyState">
+      <!-- Barra superior de leyenda y zoom del Gantt -->
+      <div class="gantt-topbar">
+        <div class="gantt-legend">
+          <span class="gleg-item"><i class="estado-dot dot-pendiente"></i> Pendiente</span>
+          <span class="gleg-item"><i class="estado-dot dot-en_progreso"></i> En Progreso</span>
+          <span class="gleg-item"><i class="estado-dot dot-en_revision"></i> En Revisión</span>
+          <span class="gleg-item"><i class="estado-dot dot-completado"></i> Completado</span>
+          <span class="gleg-item"><i class="estado-dot dot-bloqueado"></i> Bloqueado</span>
+          <span class="gleg-item" *ngIf="ganttHoyPct !== null"><i class="gleg-today-mark"></i> Hoy</span>
+        </div>
+
+        <div class="gantt-zoom-group" role="group" aria-label="Escala del cronograma">
+          <span class="zoom-label">Escala:</span>
+          <button type="button" [class.active]="ganttZoom === 'compacto'" (click)="ganttZoom = 'compacto'">Compacto</button>
+          <button type="button" [class.active]="ganttZoom === 'normal'" (click)="ganttZoom = 'normal'">Normal</button>
+          <button type="button" [class.active]="ganttZoom === 'amplio'" (click)="ganttZoom = 'amplio'">Amplio</button>
+        </div>
+      </div>
+
+      <div class="gantt-scroll-container">
+        <div class="gantt-canvas" [style.min-width.px]="320 + ganttTimelineWidthPx">
+          <!-- Cabecera fija de meses y semanas -->
+          <div class="gantt-header">
+            <div class="gantt-col-label gantt-sticky-col">
+              <span>{{ labelTituloCampo }}</span>
+              <span class="gantt-count-chip">{{ itemsFiltrados.length }}</span>
+            </div>
+
+            <div class="gantt-timeline-head" [style.width.px]="ganttTimelineWidthPx">
+              <div
+                class="gantt-month-col"
+                *ngFor="let m of ganttMeses"
+                [style.width.px]="ganttColWidthPx">
+                <div class="gantt-month-title">{{ m.label }}</div>
+                <div class="gantt-weeks-row">
+                  <span>S1</span><span>S2</span><span>S3</span><span>S4</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Filas del Gantt -->
+          <div class="gantt-body">
+            <ng-template #ganttRowTpl let-it>
+              <div class="gantt-row">
+                <!-- Columna izquierda sticky con info y acciones -->
+                <div class="gantt-col-label gantt-sticky-col" (click)="abrirModalEditar(it)">
+                  <div class="gantt-item-top">
+                    <div class="gantt-top-left">
+                      <span class="code-pill">{{ it.codigo || '—' }}</span>
+                      <span class="estado-badge-xs" [ngClass]="'est-' + it.estado.toLowerCase()">
+                        {{ etiquetaEstado(it.estado) }}
+                      </span>
+                    </div>
+                    <div class="gantt-mini-actions">
+                      <button
+                        type="button"
+                        class="btn-gantt-icon btn-edit"
+                        (click)="$event.stopPropagation(); abrirModalEditar(it)"
+                        title="Editar">
+                        <i class="bi bi-pencil"></i>
+                      </button>
+                      <button
+                        type="button"
+                        class="btn-gantt-icon btn-delete"
+                        (click)="$event.stopPropagation(); eliminarItem(it)"
+                        title="Eliminar">
+                        <i class="bi bi-trash"></i>
+                      </button>
+                    </div>
+                  </div>
+
+                  <strong class="gantt-item-title" [title]="it.titulo">{{ it.titulo }}</strong>
+
+                  <div class="gantt-item-meta">
+                    <span *ngIf="it.responsable"><i class="bi bi-person"></i> {{ it.responsable }}</span>
+                    <span *ngIf="it.faseModulo"><i class="bi bi-folder2"></i> {{ it.faseModulo }}</span>
+                  </div>
+                </div>
+
+                <!-- Pista de línea de tiempo -->
+                <div
+                  class="gantt-timeline-track"
+                  [style.width.px]="ganttTimelineWidthPx"
+                  (click)="abrirModalEditar(it)">
+                  <div class="gantt-grid-lines">
+                    <div
+                      class="gantt-grid-month"
+                      *ngFor="let m of ganttMeses"
+                      [style.width.px]="ganttColWidthPx">
+                      <span class="gantt-week-divider"></span>
+                      <span class="gantt-week-divider"></span>
+                      <span class="gantt-week-divider"></span>
+                      <span class="gantt-week-divider"></span>
+                    </div>
+                  </div>
+
+                  <div
+                    class="gantt-today-line"
+                    *ngIf="ganttHoyPct !== null"
+                    [style.left.%]="ganttHoyPct">
+                  </div>
+
+                  <ng-container *ngIf="getGanttBarStyle(it) as bar; else sinFechasGantt">
+                    <div
+                      class="gantt-bar-anchor"
+                      [style.left]="bar.left"
+                      [style.width]="bar.width">
+                      <div
+                        class="gantt-bar"
+                        [ngClass]="'bar-' + it.estado.toLowerCase()"
+                        [title]="it.titulo + ' · ' + (it.avance || 0) + '% · ' + formatearFecha(it.fechaInicio) + ' al ' + formatearFecha(it.fechaFin) + ' (' + bar.duracion + 'd)'">
+                        <div class="gantt-bar-fill" [style.width.%]="it.avance || 0"></div>
+                        <span class="gantt-bar-inside" *ngIf="bar.widthPct >= 10">{{ it.avance || 0 }}%</span>
+                      </div>
+                      <span class="gantt-bar-outside-label" [class.label-left]="bar.labelOnLeft">
+                        <strong>{{ it.avance || 0 }}%</strong>
+                        <small>{{ formatearFecha(it.fechaInicio) }} – {{ formatearFecha(it.fechaFin) }} ({{ bar.duracion }}d)</small>
+                      </span>
+                    </div>
+                  </ng-container>
+
+                  <ng-template #sinFechasGantt>
+                    <span class="gantt-no-dates">
+                      <i class="bi bi-calendar-x"></i> Sin fechas definidas · clic para asignar
+                    </span>
+                  </ng-template>
+                </div>
+              </div>
+            </ng-template>
+
+            <ng-container *ngIf="!agruparPorResponsable">
+              <ng-container *ngFor="let it of itemsFiltrados">
+                <ng-container *ngTemplateOutlet="ganttRowTpl; context: { $implicit: it }"></ng-container>
+              </ng-container>
+            </ng-container>
+
+            <ng-container *ngIf="agruparPorResponsable">
+              <ng-container *ngFor="let grupo of gruposPorResponsable">
+                <div class="gantt-group-row">
+                  <div class="gantt-group-label gantt-sticky-col">
+                    <span class="owner-avatar" [class.avatar-unassigned]="grupo.sinAsignar">{{ grupo.iniciales }}</span>
+                    <div class="gantt-group-info">
+                      <strong>{{ grupo.responsable }}</strong>
+                      <small>{{ grupo.items.length }} {{ grupo.items.length === 1 ? 'registro' : 'registros' }} · {{ grupo.avancePromedio }}% avance</small>
+                    </div>
+                  </div>
+                  <div class="gantt-group-track" [style.width.px]="ganttTimelineWidthPx"></div>
+                </div>
+                <ng-container *ngFor="let it of grupo.items">
+                  <ng-container *ngTemplateOutlet="ganttRowTpl; context: { $implicit: it }"></ng-container>
+                </ng-container>
+              </ng-container>
+            </ng-container>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+  </section>
+
+  <ng-template #emptyState>
+    <div class="crono-empty">
+      <i class="bi" [class.bi-list-task]="!esDesarrollo" [class.bi-code-slash]="esDesarrollo"></i>
+      <h4>No hay registros en {{ esDesarrollo ? 'Cronograma de Desarrollo' : 'Cronograma de Tareas' }}</h4>
+      <p>Crea un nuevo registro manualmente o importa un archivo Excel (.xlsx / .csv).</p>
+      <div class="empty-btns">
+        <button type="button" class="btn-excel-import" (click)="abrirSelectorExcel()">
+          <i class="bi bi-file-earmark-arrow-up"></i> Importar Excel
+        </button>
+        <button type="button" class="btn-crono-primary" (click)="abrirModalNuevo()">
+          <i class="bi bi-plus-lg"></i> {{ esDesarrollo ? 'Nuevo Desarrollo' : 'Nueva Tarea' }}
+        </button>
+      </div>
+    </div>
+  </ng-template>
+
+  <!-- ==================== MODAL CREAR / EDITAR ==================== -->
+  <div class="crono-modal-backdrop" *ngIf="mostrarModalItem" (click)="cerrarModalItem()">
+    <div class="crono-modal-box" (click)="$event.stopPropagation()">
+      <div class="crono-modal-header">
+        <div class="modal-title-group">
+          <div class="modal-icon-circle">
+            <i class="bi" [class.bi-list-task]="!esDesarrollo" [class.bi-code-slash]="esDesarrollo"></i>
+          </div>
+          <div>
+            <h3>{{ modoEdicion ? 'Editar Registro' : (esDesarrollo ? 'Nuevo Registro de Desarrollo' : 'Nueva Tarea TIC') }}</h3>
+            <p>{{ esDesarrollo ? 'Cronograma de Desarrollo TIC' : 'Cronograma de Tareas TIC' }}</p>
+          </div>
+        </div>
+        <button type="button" class="btn-modal-close" (click)="cerrarModalItem()">×</button>
+      </div>
+
+      <div class="crono-modal-body">
+        <div class="form-grid">
+          <div class="fg-item span-2">
+            <label>{{ labelTituloCampo }} <span class="req">*</span></label>
+            <input
+              type="text"
+              class="crono-input"
+              [(ngModel)]="formItem.titulo"
+              [placeholder]="esDesarrollo ? 'Ej: Módulo de reportes automáticos BgreenNet' : 'Ej: Mantenimiento preventivo de red'" />
+          </div>
+
+          <div class="fg-item">
+            <label>Código (opcional)</label>
+            <input
+              type="text"
+              class="crono-input"
+              [(ngModel)]="formItem.codigo"
+              [placeholder]="esDesarrollo ? 'Automático (DEV-001)' : 'Automático (TAR-001)'" />
+          </div>
+
+          <div class="fg-item">
+            <label>{{ labelFaseCampo }}</label>
+            <input
+              type="text"
+              class="crono-input"
+              [(ngModel)]="formItem.faseModulo"
+              [placeholder]="esDesarrollo ? 'Ej: Sprint 1 / Backend' : 'Ej: Infraestructura / Soporte'" />
+          </div>
+
+          <div class="fg-item">
+            <label>Responsable</label>
+            <input
+              type="text"
+              class="crono-input"
+              [(ngModel)]="formItem.responsable"
+              placeholder="Ej: Nombre del responsable" />
+          </div>
+
+          <div class="fg-item">
+            <label>Prioridad</label>
+            <select class="crono-input" [(ngModel)]="formItem.prioridad">
+              <option *ngFor="let p of prioridadesOpciones" [value]="p.value">{{ p.label }}</option>
+            </select>
+          </div>
+
+          <div class="fg-item">
+            <label>Fecha Inicio</label>
+            <input type="date" class="crono-input" [(ngModel)]="formItem.fechaInicio" />
+          </div>
+
+          <div class="fg-item">
+            <label>Fecha Fin</label>
+            <input type="date" class="crono-input" [(ngModel)]="formItem.fechaFin" />
+          </div>
+
+          <div class="fg-item">
+            <label>Estado</label>
+            <select class="crono-input" [(ngModel)]="formItem.estado" (ngModelChange)="onEstadoFormChange()">
+              <option *ngFor="let e of estadosOpciones" [value]="e.value">{{ e.label }}</option>
+            </select>
+          </div>
+
+          <div class="fg-item">
+            <label>Avance ({{ formItem.avance }}%)</label>
+            <div class="range-row">
+              <input type="range" min="0" max="100" step="5" [(ngModel)]="formItem.avance" />
+              <input type="number" min="0" max="100" class="crono-input num-pct" [(ngModel)]="formItem.avance" />
+            </div>
+          </div>
+
+          <div class="fg-item span-2">
+            <label>Observaciones</label>
+            <textarea
+              rows="2"
+              class="crono-input"
+              [(ngModel)]="formItem.observaciones"
+              placeholder="Notas adicionales, dependencias o entregables..."></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="crono-modal-footer">
+        <button type="button" class="btn-outline-cancel" (click)="cerrarModalItem()">Cancelar</button>
+        <button type="button" class="btn-crono-primary" (click)="guardarItem()" [disabled]="guardando">
+          <i class="bi bi-check-lg"></i>
+          <span>{{ guardando ? 'Guardando...' : (modoEdicion ? 'Guardar Cambios' : 'Crear Registro') }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL VISTA PREVIA IMPORTACIÓN EXCEL ==================== -->
+  <div class="crono-modal-backdrop" *ngIf="mostrarModalImport" (click)="cerrarModalImport()">
+    <div class="crono-modal-box modal-import" (click)="$event.stopPropagation()">
+      <div class="crono-modal-header">
+        <div class="modal-title-group">
+          <div class="modal-icon-circle">
+            <i class="bi bi-file-earmark-excel-fill"></i>
+          </div>
+          <div>
+            <h3>Importar desde Excel</h3>
+            <p>{{ importNombreArchivo }} · {{ importPreviewItems.length }} registros detectados</p>
+          </div>
+        </div>
+        <button type="button" class="btn-modal-close" (click)="cerrarModalImport()">×</button>
+      </div>
+
+      <div class="crono-modal-body">
+        <div class="import-mode-box">
+          <label class="import-radio">
+            <input type="radio" name="importMode" [value]="false" [(ngModel)]="importReemplazar" />
+            <div>
+              <strong>Agregar a los registros existentes</strong>
+              <span>Conserva el cronograma actual y suma los nuevos registros del Excel.</span>
+            </div>
+          </label>
+          <label class="import-radio">
+            <input type="radio" name="importMode" [value]="true" [(ngModel)]="importReemplazar" />
+            <div>
+              <strong>Reemplazar cronograma actual</strong>
+              <span>Archiva los registros actuales de este submódulo y carga únicamente los del Excel.</span>
+            </div>
+          </label>
+        </div>
+
+        <div class="preview-table-wrap">
+          <table class="preview-table">
+            <thead>
+              <tr>
+                <th>Código</th>
+                <th>{{ labelTituloCampo }}</th>
+                <th>{{ labelFaseCampo }}</th>
+                <th>Responsable</th>
+                <th>Inicio</th>
+                <th>Fin</th>
+                <th>Estado</th>
+                <th>Avance</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let p of importPreviewItems | slice:0:15">
+                <td>{{ p.codigo || 'Auto' }}</td>
+                <td><strong>{{ p.titulo }}</strong></td>
+                <td>{{ p.faseModulo || '—' }}</td>
+                <td>{{ p.responsable || '—' }}</td>
+                <td>{{ p.fechaInicio || '—' }}</td>
+                <td>{{ p.fechaFin || '—' }}</td>
+                <td>{{ etiquetaEstado(p.estado) }}</td>
+                <td>{{ p.avance }}%</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="preview-more" *ngIf="importPreviewItems.length > 15">
+            ... y {{ importPreviewItems.length - 15 }} registros adicionales listos para importar.
+          </div>
+        </div>
+      </div>
+
+      <div class="crono-modal-footer">
+        <button type="button" class="btn-outline-cancel" (click)="cerrarModalImport()">Cancelar</button>
+        <button type="button" class="btn-crono-primary" (click)="confirmarImportacionExcel()" [disabled]="importando">
+          <i class="bi bi-upload"></i>
+          <span>{{ importando ? 'Importando...' : ('Importar ' + importPreviewItems.length + ' registros') }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>
