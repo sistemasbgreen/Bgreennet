@@ -2,9 +2,12 @@
 
   <header class="header">
     <div class="logo-section">
-      <a routerLink="/cmi/home" style="cursor: pointer;">
-        <img src="https://bgreen.com.co/Img/bgreen_Logo.png" width="100px" alt="BGREEN Logo">
-      </a>
+      <div class="header-logos">
+        <a routerLink="/cmi/home" style="cursor: pointer;">
+          <img src="https://bgreen.com.co/Img/bgreen_Logo.png" width="100px" alt="BGREEN Logo">
+        </a>
+        <img class="logo-olc-header" src="https://bgreennet.bgreen.com.co/Imagenes/Imagenes/logoolc.png" alt="OLC Logo">
+      </div>
 
       <div class="stats" *ngIf="dashboardWidgets.stats">
 

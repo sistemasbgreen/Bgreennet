@@ -8,13 +8,13 @@
 }
 
 /* Variables de tema */
-:root {
+:host {
   --green-primary: #0a5c2e;
   --green-secondary: #1a8f4e;
   --gradient-hero: linear-gradient(135deg, #0a5c2e 0%, #1a8f4e 100%);
 }
 
-body:not(.dark-mode) {
+.home-container:not(.dark-mode) {
   --bg-primary: #ffffff;
   --bg-primary-rgb: 255, 255, 255;
   --bg-secondary: #f8fafc;
@@ -26,7 +26,7 @@ body:not(.dark-mode) {
   --shadow-lg: 0 4px 20px rgba(0, 0, 0, 0.15);
 }
 
-body.dark-mode {
+.home-container.dark-mode {
   --bg-primary: #1e293b;
   --bg-primary-rgb: 30, 41, 59;
   --bg-secondary: #0f172a;
@@ -38,7 +38,7 @@ body.dark-mode {
   --shadow-lg: 0 4px 20px rgba(0, 0, 0, 0.7);
 }
 
-body {
+.home-container {
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
   background: #f1f5f9;
   color: #1e293b;
@@ -65,6 +65,18 @@ body {
   display: flex;
   align-items: center;
   gap: 20px;
+}
+
+.header-logos {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.logo-olc-header {
+  height: 55px;
+  width: auto;
+  object-fit: contain;
 }
 
 .stats {
@@ -2775,6 +2787,11 @@ body.modal-open {
     width: 65px;
   }
 
+  .logo-section .logo-olc-header {
+    width: auto;
+    height: 36px;
+  }
+
   .brand {
     display: none;
   }
@@ -3036,7 +3053,7 @@ body.modal-open {
   font-size: 13px;
 }
 
-body.dark-mode .nota-cierre-text {
+.home-container.dark-mode .nota-cierre-text {
   background: #2c270a;
   border-left-color: #fbbf24;
 }
